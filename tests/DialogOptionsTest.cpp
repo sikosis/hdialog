@@ -30,7 +30,7 @@ TestDefaults()
 	Expect(options.timeoutSeconds == 0, "default timeout disabled");
 	Expect(options.iconPath == "info" && options.iconSize == 64,
 		"default built-in icon");
-	Expect(options.width == 480 && options.height == 200,
+	Expect(options.width == 420 && options.height == 160,
 		"compact default dimensions");
 }
 //---------------------------------------------------------------------------------------------------------------------------------//

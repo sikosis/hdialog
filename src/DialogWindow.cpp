@@ -23,11 +23,19 @@
 #include <TextView.h>
 #include <TranslationUtils.h>
 
+#include <algorithm>
 #include <cerrno>
 #include <cstdlib>
 
 #include "IconView.h"
 #include "Messages.h"
+
+namespace {
+
+constexpr float kControlSpacing = 6;
+constexpr float kDialogInsets = 10;
+
+}
 
 DialogWindow::DialogWindow(const DialogOptions& options)
 	:
@@ -54,7 +62,7 @@ DialogWindow::DialogWindow(const DialogOptions& options)
 	fMessageView->SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
 
 	BGroupView* detailGroup = new BGroupView(B_VERTICAL,
-		B_USE_DEFAULT_SPACING);
+		kControlSpacing);
 	detailGroup->GroupLayout()->AddView(fMessageView);
 	if (!options.inputLabel.empty()) {
 		fInputControl = new BTextControl("input", options.inputLabel.c_str(),
@@ -87,7 +95,7 @@ DialogWindow::DialogWindow(const DialogOptions& options)
 		BButton* chooseButton = new BButton("choose", "Choose…",
 			new BMessage(kMessageChoosePath));
 		BGroupView* pickerGroup = new BGroupView(B_HORIZONTAL,
-			B_USE_DEFAULT_SPACING);
+			kControlSpacing);
 		pickerGroup->GroupLayout()->AddView(fPathControl);
 		pickerGroup->GroupLayout()->AddView(chooseButton);
 		detailGroup->GroupLayout()->AddView(pickerGroup);
@@ -128,7 +136,7 @@ DialogWindow::DialogWindow(const DialogOptions& options)
 	}
 
 	BGroupView* contentGroup = new BGroupView(B_HORIZONTAL,
-		B_USE_DEFAULT_SPACING);
+		kDialogInsets);
 	if (!options.iconPath.empty() && options.iconPath != "none") {
 		const BuiltInIconKind kind = BuiltInIconForName(options.iconPath.c_str());
 		if (kind != BuiltInIconKind::None) {
@@ -160,7 +168,7 @@ DialogWindow::DialogWindow(const DialogOptions& options)
 	fPrimaryButton = new BButton("primary",
 		options.primaryButton.c_str(), new BMessage(kMessagePrimary));
 	fPrimaryButton->MakeDefault(true);
-	BGroupView* buttonGroup = new BGroupView(B_HORIZONTAL);
+	BGroupView* buttonGroup = new BGroupView(B_HORIZONTAL, kControlSpacing);
 	BLayoutBuilder::Group<>(buttonGroup)
 		.AddGlue();
 	if (!options.secondaryButton.empty()) {
@@ -169,10 +177,15 @@ DialogWindow::DialogWindow(const DialogOptions& options)
 	}
 	buttonGroup->GroupLayout()->AddView(fPrimaryButton);
 
-	BLayoutBuilder::Group<>(this, B_VERTICAL, B_USE_DEFAULT_SPACING)
-		.SetInsets(B_USE_WINDOW_INSETS)
+	BLayoutBuilder::Group<>(this, B_VERTICAL, kControlSpacing)
+		.SetInsets(kDialogInsets, kDialogInsets, kDialogInsets, kDialogInsets)
 		.Add(contentGroup)
 		.Add(buttonGroup);
+
+	ValidateFields();
+	const BSize minimum = GetLayout()->MinSize();
+	ResizeTo(std::max(Frame().Width(), minimum.width),
+		std::max(Frame().Height(), minimum.height));
 
 	BScreen screen(this);
 	BRect screenFrame = screen.Frame();
@@ -183,7 +196,15 @@ DialogWindow::DialogWindow(const DialogOptions& options)
 		fTimeoutRunner = new BMessageRunner(BMessenger(this),
 			new BMessage(kMessageTimeout), options.timeoutSeconds * 1000000LL, 1);
 	}
-	ValidateFields();
+	BTextControl* initialControl = fInputControl;
+	if (initialControl == nullptr && !fFieldControls.empty())
+		initialControl = fFieldControls.front().control;
+	if (initialControl == nullptr)
+		initialControl = fPathControl;
+	if (initialControl != nullptr) {
+		initialControl->MakeFocus(true);
+		initialControl->TextView()->SelectAll();
+	}
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 

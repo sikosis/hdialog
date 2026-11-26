@@ -48,6 +48,9 @@ line arguments exit with `64`.
 Options may be written as `--name value` or `--name=value`. Run
 `build/hdialog --help` for the complete list.
 
+Dialogs start at 420 × 160 pixels and grow to fit the controls' minimum size.
+Use `--width` and `--height` to request different dimensions.
+
 An input dialog writes its value to standard output when the primary button is
 pressed:
 

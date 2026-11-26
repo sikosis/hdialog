@@ -34,8 +34,8 @@ struct DialogOptions {
 	std::vector<NamedFieldOptions> fields;
 	int timeoutSeconds = 0;
 	int progress = -1;
-	int width = 480;
-	int height = 200;
+	int width = 420;
+	int height = 160;
 	int iconSize = 64;
 	bool showHelp = false;
 	bool passwordInput = false;
