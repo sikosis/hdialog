@@ -92,7 +92,8 @@ On confirmation, the text value remains the first stdout line. A checkbox adds
 
 Use `--field NAME=LABEL` for repeatable named fields and
 `--passwordfield NAME=LABEL` when the value should be hidden. An initial value
-can be assigned after its field with `--fieldvalue NAME=VALUE`:
+can be assigned with `--fieldvalue NAME=VALUE`. Field values and validation
+rules can appear before or after the field declaration:
 
 ```sh
 result=$(build/hdialog --title "Account" \
@@ -144,8 +145,11 @@ field rules work exactly as on the command line.
 build/hdialog --jsonfile maintenance.json
 ```
 
-Put all dialog options in the file when using `--jsonfile`. Include `--json`
-in the array if you also want JSON output. An unreadable file, malformed
+Use `--jsonfile` anywhere on the command line alongside other options. The
+file's arguments are processed at that position, so a later title overrides
+an earlier one and repeated selection items keep their order. Each file must
+contain complete options and values. Nested `--jsonfile` options are rejected.
+An unreadable file, malformed
 input, or invalid dialog option exits with status 64.
 
 ### File and folder pickers

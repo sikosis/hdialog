@@ -244,6 +244,36 @@ void TestJsonInput() {
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
+
+void TestJsonFileArguments() {
+	const char* before[] = { "hdialog", "--json", "--jsonfile",
+		"tests/dialog.json" };
+	const char* after[] = { "hdialog", "--jsonfile=tests/dialog.json", "--json" };
+	for (const auto* arguments : { before, after }) {
+		DialogOptions options;
+		std::string error;
+		const int count = arguments == before ? 4 : 3;
+		Expect(ParseDialogOptions(count, arguments, options, error)
+			&& options.jsonOutput && options.title == "Maintenance",
+			"JSON output flag works on either side of JSON file");
+	}
+	const char* mixed[] = { "hdialog", "--title=Before", "--required=age",
+		"--fieldvalue=age=21", "--jsonfile", "tests/dialog.json",
+		"--message", "--jsonfile", "--field=age=Age:", "--title=After" };
+	DialogOptions options;
+	std::string error;
+	Expect(ParseDialogOptions(10, mixed, options, error)
+		&& options.title == "After" && options.message == "--jsonfile"
+		&& options.fields.size() == 1 && options.fields.front().required
+		&& options.fields.front().value == "21",
+		"mixed options preserve position, literal values, and forward field references");
+	const char* override[] = { "hdialog", "--title=Before",
+		"--jsonfile=tests/dialog.json" };
+	Expect(ParseDialogOptions(3, override, options, error)
+		&& options.title == "Maintenance", "file overrides earlier CLI value");
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
 } // namespace
 
 int
@@ -257,6 +287,7 @@ main()
 	TestPickers();
 	TestValidationRules();
 	TestJsonInput();
+	TestJsonFileArguments();
 	std::cout << "DialogOptions tests passed\n";
 	return 0;
 }

@@ -1,5 +1,8 @@
 #include "JsonInput.h"
 
+#include <fstream>
+#include <string_view>
+
 #include "DialogOptions.h"
 
 namespace {
@@ -99,14 +102,13 @@ bool ReadString(const std::string& input, size_t& position, std::string& value) 
 
 } // namespace
 
-bool ParseJsonOptions(const std::string& input, DialogOptions& options,
+bool DecodeJsonArguments(const std::string& input, std::vector<std::string>& arguments,
 	std::string& error) {
 	size_t position = 0;
 	SkipWhitespace(input, position);
 	error = "JSON input must be an array of argument strings without NUL characters";
 	if (position == input.size() || input[position++] != '[')
 		return false;
-	std::vector<std::string> arguments = { "hdialog" };
 	SkipWhitespace(input, position);
 	if (position < input.size() && input[position] != ']') {
 		for (;;) {
@@ -126,11 +128,45 @@ bool ParseJsonOptions(const std::string& input, DialogOptions& options,
 	if (position != input.size())
 		return false;
 
+	error.clear();
+	return true;
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
+
+bool ParseJsonOptions(const std::string& input, DialogOptions& options,
+	std::string& error) {
+	std::vector<std::string> arguments = { "hdialog" };
+	if (!DecodeJsonArguments(input, arguments, error))
+		return false;
+
 	std::vector<const char*> pointers;
 	for (const std::string& argument : arguments)
 		pointers.push_back(argument.c_str());
 	error.clear();
 	return ParseDialogOptions(static_cast<int>(pointers.size()), pointers.data(),
 		options, error);
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
+
+
+bool ReadJsonArguments(const std::string& path, std::vector<std::string>& arguments,
+	std::string& error) {
+	std::ifstream file(path, std::ios::binary);
+	if (!file) {
+		error = "cannot open JSON file: " + path;
+		return false;
+	}
+	std::string input;
+	char buffer[4096];
+	while (file.read(buffer, sizeof(buffer)))
+		input.append(buffer, sizeof(buffer));
+	input.append(buffer, file.gcount());
+	if (file.bad() || !file.eof()) {
+		error = "cannot read JSON file: " + path;
+		return false;
+	}
+	return DecodeJsonArguments(input, arguments, error);
 }
 //---------------------------------------------------------------------------------------------------------------------------------//

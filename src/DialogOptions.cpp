@@ -1,4 +1,5 @@
 #include "DialogOptions.h"
+#include "JsonInput.h"
 
 #include <charconv>
 #include <cerrno>
@@ -79,9 +80,9 @@ FindField(DialogOptions& options, const std::string& name)
 
 } // namespace
 
-bool
-ParseDialogOptions(int argumentCount, const char* const arguments[],
-	DialogOptions& options, std::string& error)
+static bool ParseArguments(int argumentCount, const char* const arguments[],
+	DialogOptions& options, std::string& error,
+	std::vector<std::pair<std::string, std::string>>& fieldRules, bool fromFile)
 {
 	for (int index = 1; index < argumentCount; index++) {
 		std::string_view argument(arguments[index]);
@@ -117,7 +118,22 @@ ParseDialogOptions(int argumentCount, const char* const arguments[],
 			return false;
 		}
 
-		if (name == "--title")
+		if (name == "--jsonfile") {
+			if (fromFile) {
+				error = "--jsonfile is only supported on the command line";
+				return false;
+			}
+			std::vector<std::string> entries;
+			if (!ReadJsonArguments(value, entries, error))
+				return false;
+			std::vector<const char*> pointers = { arguments[0] };
+			for (const std::string& entry : entries)
+				pointers.push_back(entry.c_str());
+			if (!ParseArguments(static_cast<int>(pointers.size()), pointers.data(),
+				options, error, fieldRules, true)) {
+				return false;
+			}
+		} else if (name == "--title")
 			options.title = value;
 		else if (name == "--message")
 			options.message = value;
@@ -160,51 +176,9 @@ ParseDialogOptions(int argumentCount, const char* const arguments[],
 			}
 			field.password = name == "--passwordfield";
 			options.fields.push_back(field);
-		} else if (name == "--fieldvalue") {
-			std::string fieldName;
-			std::string fieldValue;
-			if (!SplitAssignment(value, fieldName, fieldValue)) {
-				error = "--fieldvalue must use NAME=VALUE";
-				return false;
-			}
-			NamedFieldOptions* field = FindField(options, fieldName);
-			if (field == nullptr) {
-				error = "--fieldvalue must follow its --field";
-				return false;
-			}
-			field->value = fieldValue;
-		} else if (name == "--required" || name == "--number") {
-			NamedFieldOptions* field = FindField(options, value);
-			if (field == nullptr) {
-				error = std::string(name) + " must follow its --field";
-				return false;
-			}
-			if (name == "--required")
-				field->required = true;
-			else
-				field->numeric = true;
-		} else if (name == "--min" || name == "--max") {
-			std::string fieldName;
-			std::string numberText;
-			double number;
-			if (!SplitAssignment(value, fieldName, numberText)
-				|| !ParseNumber(numberText, number)) {
-				error = std::string(name) + " must use NAME=NUMBER";
-				return false;
-			}
-			NamedFieldOptions* field = FindField(options, fieldName);
-			if (field == nullptr) {
-				error = std::string(name) + " must follow its --field";
-				return false;
-			}
-			field->numeric = true;
-			if (name == "--min") {
-				field->hasMinimum = true;
-				field->minimum = number;
-			} else {
-				field->hasMaximum = true;
-				field->maximum = number;
-			}
+		} else if (name == "--fieldvalue" || name == "--required"
+			|| name == "--number" || name == "--min" || name == "--max") {
+			fieldRules.emplace_back(std::string(name), value);
 		}
 		else if (name == "--progress") {
 			if (!ParseInteger(value, 0, options.progress)
@@ -231,6 +205,66 @@ ParseDialogOptions(int argumentCount, const char* const arguments[],
 		} else {
 			error = "unknown option: " + std::string(name);
 			return false;
+		}
+	}
+	return true;
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
+
+bool ParseDialogOptions(int argumentCount, const char* const arguments[],
+	DialogOptions& options, std::string& error) {
+	std::vector<std::pair<std::string, std::string>> fieldRules;
+	if (!ParseArguments(argumentCount, arguments, options, error, fieldRules,
+		false)) {
+		return false;
+	}
+	for (const auto& [name, value] : fieldRules) {
+		if (name == "--fieldvalue") {
+			std::string fieldName;
+			std::string fieldValue;
+			if (!SplitAssignment(value, fieldName, fieldValue)) {
+				error = "--fieldvalue must use NAME=VALUE";
+				return false;
+			}
+			NamedFieldOptions* field = FindField(options, fieldName);
+			if (field == nullptr) {
+				error = "--fieldvalue requires a matching field";
+				return false;
+			}
+			field->value = fieldValue;
+		} else if (name == "--required" || name == "--number") {
+			NamedFieldOptions* field = FindField(options, value);
+			if (field == nullptr) {
+				error = std::string(name) + " requires a matching field";
+				return false;
+			}
+			if (name == "--required")
+				field->required = true;
+			else
+				field->numeric = true;
+		} else if (name == "--min" || name == "--max") {
+			std::string fieldName;
+			std::string numberText;
+			double number;
+			if (!SplitAssignment(value, fieldName, numberText)
+				|| !ParseNumber(numberText, number)) {
+				error = std::string(name) + " must use NAME=NUMBER";
+				return false;
+			}
+			NamedFieldOptions* field = FindField(options, fieldName);
+			if (field == nullptr) {
+				error = std::string(name) + " requires a matching field";
+				return false;
+			}
+			field->numeric = true;
+			if (name == "--min") {
+				field->hasMinimum = true;
+				field->minimum = number;
+			} else {
+				field->hasMaximum = true;
+				field->maximum = number;
+			}
 		}
 	}
 	if (options.primaryButton.empty()) {
@@ -312,7 +346,7 @@ PrintUsage(std::ostream& stream, const char* programName)
 		<< "  --min NAME=NUMBER    Set a numeric minimum\n"
 		<< "  --max NAME=NUMBER    Set a numeric maximum\n"
 		<< "  --json               Write submitted values as JSON\n"
-		<< "  --jsonfile PATH      Read argument strings from a JSON file (use alone)\n"
+		<< "  --jsonfile PATH      Read argument strings from a JSON file at this position\n"
 		<< "  --progress VALUE     Show progress from 0 to 100\n"
 		<< "  --timeout SECONDS    Close after a positive number of seconds\n"
 		<< "  --width PIXELS       Window width (minimum: 320)\n"
