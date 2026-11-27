@@ -128,6 +128,26 @@ build/hdialog --title "Registration" \
 numeric value. `--min NAME=NUMBER` and `--max NAME=NUMBER` imply numeric
 validation and may be used independently.
 
+### JSON input
+
+Use `--jsonfile PATH` to read dialog options from a UTF-8 JSON file.
+The file contains an array of strings in command-line order, without the
+program name. Each string is one argument, so repeatable options and named
+field rules work exactly as on the command line.
+
+```json
+["--title", "Maintenance", "--message", "Install updates?",
+ "--button1text", "Install", "--button2text", "Later", "--json"]
+```
+
+```sh
+build/hdialog --jsonfile maintenance.json
+```
+
+Put all dialog options in the file when using `--jsonfile`. Include `--json`
+in the array if you also want JSON output. An unreadable file, malformed
+input, or invalid dialog option exits with status 64.
+
 ### File and folder pickers
 
 `hdialog` uses Haiku's native `BFilePanel` to choose a file or folder:
@@ -171,7 +191,7 @@ make test
 
 ## Direction
 
-Planned milestones include JSON input, multiple selection, save panels, and
+Planned milestones include multiple selection, save panels, and
 richer scripted automation.
 
 ## Licence

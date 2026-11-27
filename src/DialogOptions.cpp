@@ -312,6 +312,7 @@ PrintUsage(std::ostream& stream, const char* programName)
 		<< "  --min NAME=NUMBER    Set a numeric minimum\n"
 		<< "  --max NAME=NUMBER    Set a numeric maximum\n"
 		<< "  --json               Write submitted values as JSON\n"
+		<< "  --jsonfile PATH      Read argument strings from a JSON file (use alone)\n"
 		<< "  --progress VALUE     Show progress from 0 to 100\n"
 		<< "  --timeout SECONDS    Close after a positive number of seconds\n"
 		<< "  --width PIXELS       Window width (minimum: 320)\n"

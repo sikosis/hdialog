@@ -1,4 +1,5 @@
 #include "DialogOptions.h"
+#include "JsonInput.h"
 #include "JsonOutput.h"
 
 #include <cstdlib>
@@ -217,6 +218,32 @@ TestValidationRules()
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
+void TestJsonInput() {
+	DialogOptions options;
+	std::string error;
+	Expect(ParseJsonOptions(
+		R"(["--title=Ready\n\uD83D\uDE80", "--field", "age=Age:", "--min", "age=18",
+			"--select", "A", "--select", "B", "--json"])", options, error),
+		"JSON options parse");
+	Expect(options.title == "Ready\n\xf0\x9f\x9a\x80"
+		&& options.fields.size() == 1 && options.fields.front().minimum == 18
+		&& options.selectionItems.size() == 2 && options.jsonOutput,
+		"JSON arguments preserve escapes and order");
+
+	for (const char* invalid : { "{}", "[42]", "[\"--help\",]", "[] true",
+			R"(["\u0000"])", R"(["\uD800"])", R"(["\x"])" }) {
+		options = DialogOptions();
+		Expect(!ParseJsonOptions(invalid, options, error) && !error.empty(),
+			"malformed JSON arguments rejected");
+	}
+	options = DialogOptions();
+	Expect(ParseJsonOptions(" [ ]\n", options, error), "empty argument list");
+	Expect(!ParseJsonOptions(R"(["--progress", "101"])", options, error)
+		&& error == "--progress must be between 0 and 100",
+		"JSON options use CLI validation");
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
 } // namespace
 
 int
@@ -229,6 +256,7 @@ main()
 	TestNamedFieldsAndJson();
 	TestPickers();
 	TestValidationRules();
+	TestJsonInput();
 	std::cout << "DialogOptions tests passed\n";
 	return 0;
 }

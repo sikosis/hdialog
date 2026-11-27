@@ -14,7 +14,7 @@ ICON_HVIF = $(BUILD_DIR)/hdialog.hvif
 RESOURCE_SOURCE = resources/hdialog.rdef
 RESOURCE_FILE = $(BUILD_DIR)/hdialog.rsrc
 SOURCES = src/DialogApplication.cpp src/DialogOptions.cpp \
-	src/DialogWindow.cpp src/IconView.cpp src/JsonOutput.cpp src/main.cpp
+	src/DialogWindow.cpp src/IconView.cpp src/JsonInput.cpp src/JsonOutput.cpp src/main.cpp
 OBJECTS = $(patsubst src/%.cpp,$(BUILD_DIR)/%.o,$(SOURCES))
 TEST_OBJECT = $(BUILD_DIR)/DialogOptionsTest.o
 DEPENDENCIES = $(OBJECTS:.o=.d) $(TEST_OBJECT:.o=.d)
@@ -38,7 +38,7 @@ $(RESOURCE_FILE): $(RESOURCE_SOURCE) | $(BUILD_DIR)
 	$(RC) -o $@ $<
 
 $(TEST_TARGET): $(TEST_OBJECT) $(BUILD_DIR)/DialogOptions.o \
-	$(BUILD_DIR)/JsonOutput.o
+	$(BUILD_DIR)/JsonInput.o $(BUILD_DIR)/JsonOutput.o
 	$(CXX) $(CXXFLAGS) $^ -o $@
 
 $(BUILD_DIR)/%.o: src/%.cpp | $(BUILD_DIR)
