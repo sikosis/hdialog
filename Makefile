@@ -5,6 +5,7 @@ LDLIBS = -lbe -ltranslation -ltracker
 ICON2ICON ?= icon2icon
 RC ?= rc
 XRES ?= xres
+PACKAGE ?= package
 
 BUILD_DIR = build
 TARGET = $(BUILD_DIR)/hdialog
@@ -13,13 +14,15 @@ ICON_SOURCE = assets/hdialog.svg
 ICON_HVIF = $(BUILD_DIR)/hdialog.hvif
 RESOURCE_SOURCE = resources/hdialog.rdef
 RESOURCE_FILE = $(BUILD_DIR)/hdialog.rsrc
+PACKAGE_VERSION = 0.1.0-1
+PACKAGE_STAGE = $(BUILD_DIR)/hpkg-stage
 SOURCES = src/DialogApplication.cpp src/DialogOptions.cpp \
 	src/DialogWindow.cpp src/IconView.cpp src/JsonInput.cpp src/JsonOutput.cpp src/main.cpp
 OBJECTS = $(patsubst src/%.cpp,$(BUILD_DIR)/%.o,$(SOURCES))
 TEST_OBJECT = $(BUILD_DIR)/DialogOptionsTest.o
 DEPENDENCIES = $(OBJECTS:.o=.d) $(TEST_OBJECT:.o=.d)
 
-.PHONY: all clean test
+.PHONY: all clean test hpkg
 
 all: $(TARGET)
 
@@ -52,6 +55,25 @@ $(BUILD_DIR):
 
 test: $(TEST_TARGET)
 	$(TEST_TARGET)
+
+hpkg: $(TARGET)
+	@set -eu; \
+		triple="$$( $(CXX) -dumpmachine )"; \
+		case "$$triple" in \
+			x86_64-*-haiku*) arch=x86_64 ;; \
+			i[3-6]86-*-haiku*) arch=x86 ;; \
+			*) echo "error: unsupported Haiku compiler target: $$triple" >&2; exit 1 ;; \
+		esac; \
+		stage="$(PACKAGE_STAGE)"; \
+		output="$(BUILD_DIR)/hdialog-$(PACKAGE_VERSION)-$$arch.hpkg"; \
+		mkdir -p "$$stage/bin" "$$stage/data/licenses"; \
+		cp "$(TARGET)" "$$stage/bin/hdialog"; \
+		cp LICENSE "$$stage/data/licenses/MIT"; \
+		sed -e "s/@VERSION@/$(PACKAGE_VERSION)/g" -e "s/@ARCH@/$$arch/g" \
+			resources/PackageInfo.in > "$$stage/.PackageInfo"; \
+		$(PACKAGE) create -C "$$stage" "$$output.tmp"; \
+		mv "$$output.tmp" "$$output"; \
+		echo "Created $$output"
 
 clean:
 	rm -f $(TARGET) $(TEST_TARGET) $(OBJECTS) $(TEST_OBJECT) $(DEPENDENCIES) \

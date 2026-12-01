@@ -32,6 +32,10 @@ The resulting `build/hdialog` contains its application signature, version, and
 HVIF icon resources for Tracker and Deskbar. The artwork source is
 `assets/hdialog.svg`; `assets/hdialog.png` is the README rendering.
 
+Run `make hpkg` on Haiku to build a local package. The archive is written to
+`build/hdialog-0.1.0-1-<arch>.hpkg` and installs the command as `bin/hdialog`.
+The package target supports x86_64 and modern 32-bit x86 Haiku toolchains.
+
 ## Usage
 
 ```sh
