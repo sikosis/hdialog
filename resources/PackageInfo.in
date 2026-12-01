@@ -3,7 +3,7 @@ version @VERSION@
 architecture @ARCH@
 summary "Scriptable native dialogs for Haiku"
 description "Display native dialogs, forms and progress from shell scripts."
-vendor "hdialog contributors"
+vendor "Sikosis"
 packager "hdialog contributors"
 copyrights { "©2026 Sikosis + Codex AI" }
 licenses { "MIT" }
